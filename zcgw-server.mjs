@@ -619,7 +619,7 @@ function markFailure(acc, ms) {
   if (acc.consecutiveFails >= POOL.breakerThreshold) {
     // 连败降权：30m 起每次翻倍封顶 6h（参考 workbuddy2api breaker 指数退避）
     const blows = acc.consecutiveFails - POOL.breakerThreshold + 1;
-    const cd = Math.min(POOL.breakerCooldownMs * 2 ** (blows - 1), 6 * 3600_000);
+    const cd = Math.min(POOL.breakerCooldownMin * 60_000 * 2 ** (blows - 1), 6 * 3600_000);
     acc.degradeUntil = Date.now() + cd;
     log(`[${acc.label}] 连败 ${acc.consecutiveFails} 次，降权 ${Math.round(cd / 60000)}min 至 ${new Date(acc.degradeUntil).toISOString()}`);
   }
@@ -1248,8 +1248,8 @@ async function handleMessages(req, res) {
       const biz = env?.code;
       if (biz === 3012) {
         acc.lastErr = '3012 blocked';
-        log(`[${acc.label}] 3012 blocked, cooling ${POOL.blockedCooldownMs / 60000}min, next account`);
-        markFailure(acc, POOL.blockedCooldownMs);
+        log(`[${acc.label}] 3012 blocked, cooling ${POOL.blockedCooldownMin}min, next account`);
+        markFailure(acc, POOL.blockedCooldownMin * 60_000);
         stickyUnbind(sessionKey); // 粘住的号失效了，解绑让下一次请求重新选号
         continue;
       }
@@ -1257,7 +1257,7 @@ async function handleMessages(req, res) {
         // 这两个码既是“额度用完”也是“并发超限”，不可一律重罚：
         // 先按瞬态短冷却，连续多次才当真的额度耗尽
         const heavy = acc.consecutiveFails >= 2;
-        const ms = heavy ? POOL.quotaCooldownMs : POOL.busyCooldownMs;
+        const ms = heavy ? POOL.quotaCooldownMin * 60_000 : POOL.busyCooldownSec * 1000;
         acc.lastErr = `${biz} ${heavy ? 'quota' : 'busy'}`;
         log(`[${acc.label}] ${biz} -> 冷却 ${Math.round(ms / 1000)}s，换下一个号`);
         markFailure(acc, ms);
