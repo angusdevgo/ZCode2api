@@ -1150,7 +1150,7 @@ async function handleOpenAIChat(req, res) {
     }
 
     if (biz === 3012) { markFailure(acc, POOL.blockedCooldownMin * 60_000); stickyUnbind(sessionKey); continue; }
-    if (biz === 1005 || biz === 3009) {
+    if (biz === 1005 || biz === 3009 || biz === 3008) {
       const heavy = acc.consecutiveFails >= 2;
       markFailure(acc, heavy ? POOL.quotaCooldownMin * 60_000 : POOL.busyCooldownSec * 1000);
       continue;
@@ -1253,7 +1253,7 @@ async function handleMessages(req, res) {
         stickyUnbind(sessionKey); // 粘住的号失效了，解绑让下一次请求重新选号
         continue;
       }
-      if (biz === 1005 || biz === 3009) {
+      if (biz === 1005 || biz === 3009 || biz === 3008) {
         // 这两个码既是“额度用完”也是“并发超限”，不可一律重罚：
         // 先按瞬态短冷却，连续多次才当真的额度耗尽
         const heavy = acc.consecutiveFails >= 2;
